@@ -54,6 +54,7 @@ select{background:var(--paper);border:1px solid var(--line);border-radius:9px;pa
   <label for="cat">Topic <select id="cat"></select></label>
   <label for="dir">Direction <select id="dir"><option value="fe">French → English</option><option value="ef">English → French</option><option value="mx">Mixed</option></select></label>
   <label for="len" id="lenwrap">Questions <select id="len"><option>10</option><option selected>20</option><option>30</option></select></label>
+  <button class="btn" id="reset" type="button" title="Start this mode again from the beginning">↺ Reset</button>
 </div>
 
 <style>
@@ -90,10 +91,14 @@ input[type=text]{width:100%;font-size:18px;padding:12px 14px;border:1.5px solid 
 .stats{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--soft);margin-top:14px}
 .stats b{color:var(--ink);font-size:18px}
 .note{font-size:13px;color:var(--soft);margin-top:18px}
+.accents{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.acc{font:400 18px "Young Serif",Georgia,serif;color:var(--blue);background:var(--bg);border:1.5px solid var(--line);border-radius:9px;min-width:40px;min-height:40px;cursor:pointer}
+.acc:hover{border-color:var(--blue)}
+.opt.sel{border-color:var(--blue);box-shadow:0 0 0 2px color-mix(in srgb,var(--blue) 35%,transparent)}
 @media(max-width:600px){.opts{grid-template-columns:minmax(0,1fr)}.tabs{width:100%}.tabs button{flex:1;padding:10px 6px}.card{padding-left:44px}.card::before{left:26px}}
 </style>
 <main class="card" id="stage" aria-live="polite"></main>
-<p class="note">Sources: Westminster School Challenge Core French specimen paper and guidance (first exam 2027); Westminster Challenge 2024 French paper (what is still public); Eton College King's Scholarship French papers 2020 to 2024. Unstarred items are standard formal vocabulary of the same kind. Progress in Practice and Flashcards is saved in this browser only.</p>
+<p class="note">Sources: Westminster School Challenge Core French specimen paper and guidance (first exam 2027); Westminster Challenge 2024 French paper (what is still public); Eton College King's Scholarship French papers 2020 to 2024. Unstarred items are standard formal vocabulary of the same kind. Nothing is saved: every visit starts fresh, and ↺ Reset starts again at any time. French answers must have the right accents.</p>
 </div>
 
 <script>
@@ -274,10 +279,13 @@ const CATS=["All topics",...new Set(D.map(d=>d.cat)),"★ From real papers only"
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-const norm=s=>s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/\(.*?\)|[.,!?;:'’"…+]/g," ").replace(/\b(to|the|a|an|le|la|les|l|un|une)\b/g," ").replace(/\s+/g," ").trim();
+// normA keeps accents (French answers must have them); norm also drops them, to spot an answer that is right apart from its accents.
+const normA=s=>s.toLowerCase().normalize("NFC").replace(/œ/g,"oe").replace(/\(.*?\)|[.,!?;:'’"…+]/g," ").replace(/(^|\s)(to|the|a|an|le|la|les|l|un|une)(?=\s|$)/g," ").replace(/\s+/g," ").trim();
+const norm=s=>normA(s.normalize("NFD").replace(/[̀-ͯ]/g,""));
+// Vocab quizzes start fresh every visit: progress lives in memory only, and ↺ Reset clears it.
 let store={box:{},known:{}};
-try{store=Object.assign(store,JSON.parse(localStorage.getItem("fwc-drill-v1")||"{}"))}catch(e){}
-const save=()=>{try{localStorage.setItem("fwc-drill-v1",JSON.stringify(store))}catch(e){}};
+try{localStorage.removeItem("fwc-drill-v1")}catch(e){}
+const save=()=>{};
 $("#cat").innerHTML=CATS.map(c=>`<option>${esc(c)}</option>`).join("");
 let mode="quiz";
 const pool=()=>{const c=$("#cat").value;return c==="All topics"?D:c.startsWith("★")?D.filter(d=>d.src):D.filter(d=>d.cat===c)};
@@ -301,7 +309,7 @@ function quizCard(){
   const opts=shuf([d[key],...dis]);
   stage.innerHTML=`<div class="meta"><span>Question ${Q.i+1} of ${Q.items.length} · score ${Q.score}</span>${tag(d)}</div>
   <div class="prog"><i style="width:${Q.i/Q.items.length*100}%"></i></div>
-  <p class="q" lang="${s.lang}">${esc(s.q)}</p><p class="ql">${s.ql}</p>
+  <p class="q" lang="${s.lang}">${esc(s.q)}</p><p class="ql">${s.ql} <span class="hint">Click an answer, or press 1–4 then Enter.</span></p>
   <div class="opts">${opts.map((o,k)=>`<button class="opt" id="o${k}" data-v="${esc(o)}">${esc(o)}</button>`).join("")}</div>
   <div class="fb" id="fb"></div><div class="row" id="nx"></div>`;
   stage.querySelectorAll(".opt").forEach(b=>b.onclick=()=>pick(b,d[key]));
@@ -340,26 +348,34 @@ function pracCard(){
   <div class="prog"><i style="width:${P.mastered/P.total*100}%"></i></div>
   <p class="q" lang="${s.lang}">${esc(s.q)}</p><p class="ql">${s.ql} Get it right twice to master it.</p>
   <form id="pf"><input type="text" id="pa" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type your answer" lang="${s.lang==="fr"?"en":"fr"}"></form>
+  ${s.lang==="en"?`<div class="accents" aria-label="Accented letters">${[..."éèêëàâçîïôûùœ"].map(c=>`<button type="button" class="acc" data-c="${c}">${c}</button>`).join("")}</div>`:""}
   <div class="hint" id="hint"></div><div class="fb" id="fb"></div>
   <div class="row" id="pr"><button class="btn pri" id="chk">Check</button><button class="btn" id="hb">Hint</button><button class="btn" id="sb">Show answer</button></div>`;
   const inp=$("#pa");inp.focus();
+  stage.querySelectorAll(".acc").forEach(b=>{
+    b.onmousedown=e=>e.preventDefault();   // keep the cursor in the answer box
+    b.onclick=()=>{if(P.cur.shown)return;const a=inp.selectionStart??inp.value.length,z=inp.selectionEnd??a;
+      inp.value=inp.value.slice(0,a)+b.dataset.c+inp.value.slice(z);inp.focus();inp.setSelectionRange(a+1,a+1)};
+  });
   $("#pf").onsubmit=e=>{e.preventDefault();if(P.cur.shown){$("#nxt")?.click();return}check()};
   $("#chk").onclick=check;
   $("#hb").onclick=()=>{const a=s.a.split(" / ")[0];P.cur.hints=Math.min(P.cur.hints+2,a.length);$("#hint").textContent="Starts with: "+a.slice(0,P.cur.hints)+"…"};
   $("#sb").onclick=()=>verdict(false,true);
 }
 function check(){
-  const v=norm($("#pa").value);if(!v)return;
-  const alts=P.cur.s.a.split(/ \/ |\//).map(norm).filter(Boolean);
-  const ok=alts.some(a=>a===v||(a.length>4&&(a.includes(v)&&v.length>=a.length*.7||v.includes(a))));
-  verdict(ok,false);
+  const raw=$("#pa").value;if(!norm(raw))return;
+  const fr=P.cur.s.lang==="en";   // the answer is French: accents count
+  const match=f=>{const v=f(raw),alts=P.cur.s.a.split(/ \/ |\//).map(f).filter(Boolean);
+    return alts.some(a=>a===v||(a.length>4&&(a.includes(v)&&v.length>=a.length*.7||v.includes(a))))};
+  if(fr&&!match(normA)&&match(norm))return verdict(false,false,true);
+  verdict(match(fr?normA:norm),false);
 }
-function verdict(ok,gave){
+function verdict(ok,gave,accent){
   if(P.cur.shown)return;P.cur.shown=true;P.tries++;const d=P.cur.d;
   const fb=$("#fb");
   fb.className="fb "+(ok?"good":"bad");
-  fb.innerHTML=(ok?"Correct. ":gave?"Answer: ":"Not quite. Answer: ")+`<span lang="${P.cur.s.lang==="fr"?"en":"fr"}">${esc(P.cur.s.a)}</span>`+(d.ex?`<div class="ex">${esc(d.ex)}</div>`:"");
-  $("#pr").innerHTML=`<button class="btn pri" id="nxt">Next →</button>${!ok&&!gave?`<button class="btn okb" id="ovr">I was right</button>`:""}`;
+  fb.innerHTML=(ok?"Correct. ":gave?"Answer: ":accent?"Check the accents. Answer: ":"Not quite. Answer: ")+`<span lang="${P.cur.s.lang==="fr"?"en":"fr"}">${esc(P.cur.s.a)}</span>`+(d.ex?`<div class="ex">${esc(d.ex)}</div>`:"");
+  $("#pr").innerHTML=`<button class="btn pri" id="nxt">Next →</button>${!ok&&!gave&&!accent?`<button class="btn okb" id="ovr">I was right</button>`:""}`;
   const go=r=>{
     P.queue.shift();
     if(r){P.right++;P.streak[d.id]=(P.streak[d.id]||0)+1;store.box[d.id]=Math.min((store.box[d.id]||0)+1,5);
@@ -409,6 +425,21 @@ function flashCard(){
   $("#ol").onclick=()=>{F.only=!F.only;F.i=0;F.flip=false;flashCard()};
 }
 document.addEventListener("keydown",e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  // Quiz: 1–4 or the arrow keys choose an answer, Enter checks it, Enter again moves on.
+  if(mode==="quiz"&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){
+    const opts=[...stage.querySelectorAll(".opt")];
+    if(!opts.length)return;
+    if(Q.cur&&Q.cur.answered){if(e.key==="Enter"){e.preventDefault();$("#next")?.click()}return}
+    const at=opts.findIndex(o=>o.classList.contains("sel"));
+    let to=-1;
+    if(/^[1-4]$/.test(e.key))to=+e.key-1;
+    else if(e.key==="ArrowDown"||e.key==="ArrowRight")to=(at+1)%opts.length;
+    else if(e.key==="ArrowUp"||e.key==="ArrowLeft")to=(at-1+opts.length)%opts.length;
+    else if(e.key==="Enter"){e.preventDefault();const f=opts.indexOf(document.activeElement);(opts[at]||opts[f])?.click();return}
+    if(to>=0&&opts[to]){e.preventDefault();opts.forEach(o=>o.classList.remove("sel"));opts[to].classList.add("sel");opts[to].focus()}
+    return;
+  }
   if(mode!=="flash"||/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;
   if(e.key===" "){e.preventDefault();$("#fl")?.click()}
   else if(e.key==="ArrowRight")$("#nv")?.click();
@@ -423,6 +454,7 @@ function setMode(m,list){
 }
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>setMode(b.dataset.m));
 ["#cat","#dir","#len"].forEach(s=>$(s).onchange=()=>setMode(mode));
+$("#reset").onclick=()=>{store={box:{},known:{}};setMode(mode)};
 setMode("quiz");
 }
 </script>
