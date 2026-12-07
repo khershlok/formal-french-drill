@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Formal French Drill</title>
+<meta name="claude:search" content="A French vocabulary trainer for 13+ scholarship exams, with a scored quiz, an adaptive practice mode with typed answers, and flip flashcards. It covers formal connectives, opinion phrases, verbs, abstract nouns, idioms, tricky structures and false friends taken from Westminster Challenge and Eton King's Scholarship French papers. It looks like a French school exercise book with a red margin and blue ink.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday study tool, brisk and encouraging
+   IDEA a French cahier (Seyès-ruled exercise book): red margin, blue ink, teacher's red pen for marks
+   PICTURE the big question card itself, written on ruled paper, with a progress ribbon
+   COLOUR paper white, ultramarine ink #1e3bd6, margin red #d8262c, pale ruling blue
+   TYPE Young Serif for the French, Figtree for interface
+   LAYOUT title + mode tabs across the top, card full width under it, controls below; stacks on phone */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf6,#10131f);--paper:light-dark(#ffffff,#171b2c);--ink:light-dark(#141726,#e8eaf4);--soft:light-dark(#5b6078,#a3a8c3);--blue:light-dark(#1e3bd6,#8fa2ff);--red:light-dark(#d8262c,#ff6b6f);--rule:light-dark(#dfe5f7,#25304f);--ok:light-dark(#127a46,#5fd69a);--line:light-dark(#e3e1da,#2a2f45)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:980px;margin:0 auto;padding:clamp(20px,4vw,44px) max(4vw,16px) 48px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px;margin-bottom:18px}
+h1{font:400 clamp(30px,5vw,46px)/1.05 "Young Serif",Georgia,serif;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h1 span{color:var(--red)}
+.sub{color:var(--soft);margin:6px 0 0;max-width:56ch}
+.tabs{display:flex;gap:4px;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:4px}
+.tabs button{border:0;background:none;padding:10px 16px;border-radius:9px;cursor:pointer;font-weight:600;min-height:44px}
+.tabs button[aria-selected=true]{background:var(--blue);color:#fff}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 14px}
+.bar label{font-size:14px;color:var(--soft);display:flex;align-items:center;gap:6px}
+select{background:var(--paper);border:1px solid var(--line);border-radius:9px;padding:9px 10px;min-height:44px;font-size:16px}
+</style>
+<header>
+  <div>
+    <h1>Formal French <span>drill</span></h1>
+    <p class="sub">Connectives, phrases and false friends from Westminster Challenge and Eton King's Scholarship papers. ★ marks words seen in a real paper.</p>
+  </div>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="t-quiz" data-m="quiz" aria-selected="true">Quiz</button>
+    <button role="tab" id="t-prac" data-m="prac" aria-selected="false">Practice</button>
+    <button role="tab" id="t-flash" data-m="flash" aria-selected="false">Flashcards</button>
+  </div>
+</header>
+<div class="bar">
+  <label for="cat">Topic <select id="cat"></select></label>
+  <label for="dir">Direction <select id="dir"><option value="fe">French → English</option><option value="ef">English → French</option><option value="mx">Mixed</option></select></label>
+  <label for="len" id="lenwrap">Questions <select id="len"><option>10</option><option selected>20</option><option>30</option></select></label>
+</div>
+
+<style>
+.card{position:relative;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:clamp(22px,4vw,40px) clamp(20px,4vw,40px) clamp(22px,4vw,34px) clamp(46px,7vw,84px);min-height:360px;background-image:repeating-linear-gradient(to bottom,transparent 0 31px,var(--rule) 31px 32px);background-position:0 18px;overflow:hidden}
+.card::before{content:"";position:absolute;top:0;bottom:0;left:clamp(30px,5vw,60px);width:2px;background:var(--red);opacity:.7}
+.meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--soft);margin-bottom:10px}
+.tag{font-size:13px;color:var(--soft)}
+.tag b{color:var(--red);font-weight:700}
+.prog{height:6px;border-radius:3px;background:var(--rule);margin-bottom:22px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--blue);transition:width .3s}
+.q{font:400 clamp(26px,4.4vw,40px)/1.15 "Young Serif",Georgia,serif;color:var(--blue);margin:0 0 6px;overflow-wrap:anywhere}
+.ql{font-size:14px;color:var(--soft);margin:0 0 20px}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.opt{text-align:left;background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;min-height:56px;cursor:pointer;font-size:16px}
+.opt:hover{border-color:var(--blue)}
+.opt:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 45%,transparent);outline-offset:2px}
+.opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--paper))}
+.opt.wrong{border-color:var(--red);background:color-mix(in srgb,var(--red) 10%,var(--paper));text-decoration:line-through}
+.fb{min-height:28px;margin-top:14px;font-weight:600}
+.fb.good{color:var(--ok)}.fb.bad{color:var(--red)}
+.ex{color:var(--soft);font-size:15px;margin-top:4px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.btn{border:1.5px solid var(--line);background:var(--paper);border-radius:10px;padding:10px 16px;min-height:44px;cursor:pointer;font-weight:600}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.redb{border-color:var(--red);color:var(--red)}
+.btn.okb{border-color:var(--ok);color:var(--ok)}
+input[type=text]{width:100%;font-size:18px;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg)}
+.big{font:400 clamp(40px,8vw,72px)/1 "Young Serif",Georgia,serif;color:var(--blue)}
+.miss{columns:2 260px;padding-left:18px;margin:10px 0 0}
+.miss li{break-inside:avoid;margin-bottom:6px}
+.flip{cursor:pointer;min-height:240px;display:flex;flex-direction:column;justify-content:center}
+.ans{font:400 clamp(22px,3.6vw,32px)/1.2 "Young Serif",Georgia,serif;color:var(--red);margin-top:14px}
+.hint{color:var(--soft);font-size:14px}
+.stats{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--soft);margin-top:14px}
+.stats b{color:var(--ink);font-size:18px}
+.note{font-size:13px;color:var(--soft);margin-top:18px}
+@media(max-width:600px){.opts{grid-template-columns:minmax(0,1fr)}.tabs{width:100%}.tabs button{flex:1;padding:10px 6px}.card{padding-left:44px}.card::before{left:26px}}
+</style>
+<main class="card" id="stage" aria-live="polite"></main>
+<p class="note">Sources: Westminster School Challenge Core French specimen paper and guidance (first exam 2027); Westminster Challenge 2024 French paper (what is still public); Eton College King's Scholarship French papers 2020 to 2024. Unstarred items are standard formal vocabulary of the same kind. Progress in Practice and Flashcards is saved in this browser only.</p>
+</div>
+
+<script>
+{
+const SRC={WS:"Westminster 2027 specimen",W24:"Westminster 2024",E20:"Eton KS 2020",E21:"Eton KS 2021",E22:"Eton KS 2022",E23:"Eton KS 2023",E24:"Eton KS 2024"};
+// [french, english (alternatives with /), topic, source, example]
+const D=[
+["lorsque","when","Time & sequence","E24","formal version of quand"],
+["aussitôt que","as soon as","Time & sequence","E22","takes the future if the meaning is future"],
+["dès que","as soon as","Time & sequence","","dès qu'il arrivera = as soon as he arrives"],
+["pendant que","while","Time & sequence","WS","required connective in the specimen writing task"],
+["depuis que","since (time)","Time & sequence","E23","depuis qu'il habite ici"],
+["avant de + infinitive","before doing","Time & sequence","WS","avant de partir"],
+["après avoir + past participle","after having done","Time & sequence","WS","après avoir mangé"],
+["au bout de","after (a period) / at the end of","Time & sequence","E23","au bout de quelques mois"],
+["au cours de","during / in the course of","Time & sequence","E22","au cours de l'année"],
+["de retour chez moi","back home","Time & sequence","E21",""],
+["lors de","at the time of / during","Time & sequence","","lors de sa visite"],
+["désormais","from now on","Time & sequence","",""],
+["auparavant","beforehand / previously","Time & sequence","",""],
+["tandis que","while / whereas","Time & sequence","",""],
+["à partir de","from (a date) onwards","Time & sequence","","à partir de lundi"],
+["pendant les grandes vacances","during the summer holidays","Time & sequence","WS","specimen dictation"],
+["car","because / for","Cause & result","E23","car il faisait mauvais"],
+["comme","as / since","Cause & result","E24","at the start of a sentence: comme ils n'ont pas assez d'argent"],
+["étant donné que","given that","Cause & result","E20",""],
+["donc","so / therefore","Cause & result","WS","required connective in the specimen writing task"],
+["à force de","by constantly doing / through sheer","Cause & result","E22","à force de travailler"],
+["faute de","for lack of","Cause & result","E23","faute de talent"],
+["puisque","since (obvious reason)","Cause & result","",""],
+["grâce à","thanks to","Cause & result","","positive cause"],
+["à cause de","because of","Cause & result","","negative cause"],
+["par conséquent","consequently","Cause & result","",""],
+["c'est pourquoi","that is why","Cause & result","",""],
+["ainsi","thus / in this way","Cause & result","",""],
+["afin de","in order to","Cause & result","","afin que + subjunctive = so that"],
+["cependant","however","Contrast","E22",""],
+["néanmoins","nevertheless","Contrast","E22",""],
+["malgré","despite","Contrast","E22","malgré ces avantages"],
+["même si","even if","Contrast","E22",""],
+["quand même","all the same / still","Contrast","E22",""],
+["toujours est-il que","the fact remains that","Contrast","E22",""],
+["plutôt","rather","Contrast","E22","not plutôt que = rather than"],
+["autrement","otherwise","Contrast","E22",""],
+["pourtant","yet / and yet","Contrast","",""],
+["toutefois","however","Contrast","",""],
+["en revanche","on the other hand","Contrast","",""],
+["alors que","whereas","Contrast","",""],
+["bien que","although","Contrast","","+ subjunctive: bien qu'il soit fatigué"],
+["au lieu de","instead of","Contrast","",""],
+["de plus","moreover / what's more","Addition","E22",""],
+["non seulement … mais également","not only … but also","Addition","E23",""],
+["tels que","such as","Addition","WS","des costumes tels que…"],
+["ou encore","or even / or again","Addition","WS","at the end of a list"],
+["sans parler de","not to mention","Addition","E22",""],
+["en outre","furthermore","Addition","",""],
+["d'ailleurs","besides / moreover","Addition","",""],
+["en effet","indeed","Addition","","confirms the previous point; not 'in effect'"],
+["quant à","as for","Addition","",""],
+["notamment","in particular / notably","Addition","",""],
+["si jamais","if ever","Condition","E23","si jamais tu as l'occasion"],
+["à condition que","provided that","Condition","","+ subjunctive"],
+["sinon","otherwise / if not","Condition","",""],
+["à mes yeux","in my view","Opinion","E22",""],
+["pour être honnête","to be honest","Opinion","E23",""],
+["il faut l'avouer","it must be admitted","Opinion","E23",""],
+["il n'y a aucun doute que","there is no doubt that","Opinion","E22",""],
+["tout le monde s'accorde à dire que","everyone agrees that","Opinion","E22",""],
+["le pour et le contre","the pros and cons","Opinion","E22",""],
+["les inconvénients","the disadvantages","Opinion","E22",""],
+["loin d'être juste","far from fair","Opinion","E22",""],
+["être en faveur de","to be in favour of","Opinion","E22",""],
+["il y en a qui diraient que","some would say that","Opinion","E22",""],
+["selon","according to","Opinion","","selon les experts"],
+["il s'agit de","it is about / it's a matter of","Opinion","",""],
+["il est à noter que","it should be noted that","Opinion","",""],
+["remonter à","to date back to","Verbs","WS","le carnaval remonte au XVIIe siècle"],
+["raviver","to revive","Verbs","WS","raviver la mémoire"],
+["s'immerger dans","to immerse oneself in","Verbs","WS",""],
+["éprouver","to feel / experience","Verbs","E22","éprouver du plaisir"],
+["se contenter de","to make do with / be content with","Verbs","E22",""],
+["tirer profit de","to take advantage of","Verbs","E22",""],
+["mériter de","to deserve to","Verbs","E22",""],
+["estimer","to consider / reckon","Verbs","E22","j'estime être plutôt expert"],
+["avouer","to admit","Verbs","E23",""],
+["rappeler","to remind","Verbs","E23",""],
+["préciser","to specify / point out","Verbs","E21",""],
+["empêcher (qqn de faire)","to prevent (someone from doing)","Verbs","E24",""],
+["convaincre","to convince","Verbs","E24",""],
+["s'inquiéter","to worry","Verbs","E24",""],
+["se mettre à","to start (doing)","Verbs","E22","il s'est mis à pleuvoir"],
+["se remettre de","to recover from","Verbs","E20",""],
+["obliger qqn à faire","to force someone to do","Verbs","W24","2024 listening text"],
+["maîtriser","to master / control","Verbs","W24","2024 listening text"],
+["avoir lieu","to take place","Verbs","",""],
+["se dérouler","to take place / unfold","Verbs","",""],
+["mettre en place","to set up / introduce","Verbs","",""],
+["permettre à qqn de","to allow someone to","Verbs","",""],
+["entraîner","to lead to / cause","Verbs","","also: to train"],
+["souligner","to emphasise / underline","Verbs","",""],
+["constater","to observe / note","Verbs","",""],
+["se rendre compte de","to realise","Verbs","",""],
+["tenter de","to try to","Verbs","",""],
+["la mémoire collective","collective memory","Nouns","WS",""],
+["les valeurs","values","Nouns","WS",""],
+["l'esclavage","slavery","Nouns","WS",""],
+["le comportement","behaviour","Nouns","E22",""],
+["l'enseignement","teaching / education","Nouns","E22",""],
+["le luxe","luxury","Nouns","E22",""],
+["la confiance","confidence / trust","Nouns","E24",""],
+["le bon sens","common sense","Nouns","E24",""],
+["l'ambiance","atmosphere","Nouns","E23",""],
+["les capacités","abilities","Nouns","E23",""],
+["la plupart des","most (of the)","Nouns","E23",""],
+["un établissement","an institution / a school","Nouns","E23",""],
+["le trimestre","term (school)","Nouns","E23",""],
+["la musculation","weight training","Nouns","W24","2024 listening text"],
+["le gros lot","the jackpot","Nouns","W24","2024 dictation topic"],
+["la pression fiscale","the tax burden","Nouns","W24","2024 dictation topic"],
+["un enjeu","what is at stake","Nouns","",""],
+["un défi","a challenge","Nouns","",""],
+["une mesure","a measure / step","Nouns","",""],
+["le chômage","unemployment","Nouns","",""],
+["un sondage","a survey / poll","Nouns","",""],
+["un taux","a rate","Nouns","",""],
+["la hausse","rise / increase","Nouns","","la baisse = fall"],
+["une occasion en or","a golden opportunity","Expressions","WS",""],
+["à ciel ouvert","open-air","Expressions","WS",""],
+["bien plus qu'une simple fête","much more than just a party","Expressions","WS",""],
+["laissez-vous surprendre","let yourself be surprised","Expressions","WS",""],
+["avoir le trac","to have stage fright","Expressions","E23",""],
+["n'en faire qu'à sa tête","to do as one pleases","Expressions","E24",""],
+["en fonction de","depending on","Expressions","E24",""],
+["ça fait deux ans que","it's been two years since / for two years","Expressions","E24","ça fait deux ans que j'apprends le piano"],
+["de plus en plus de","more and more","Expressions","E22",""],
+["à titre régulier","on a regular basis","Expressions","E22",""],
+["avoir l'air","to seem / look","Expressions","E22","avoir l'air distrait"],
+["de bonne heure","early","Expressions","E21",""],
+["prendre l'air","to get some fresh air","Expressions","E21",""],
+["inutile de préciser que","needless to say","Expressions","E21",""],
+["tout est bien qui finit bien","all's well that ends well","Expressions","E21",""],
+["être doué pour","to be good at","Expressions","E20",""],
+["avoir le droit de","to be allowed to","Expressions","E20",""],
+["à l'aise","at ease / comfortable","Expressions","E23",""],
+["fort surpris","very surprised","Expressions","E23","fort = very (formal)"],
+["plus fort que moi","I can't help it","Expressions","E23",""],
+["vivement les vacances !","bring on the holidays!","Expressions","E22",""],
+["pas mal de","quite a lot of","Expressions","E20",""],
+["au bord de la mer","at the seaside","Expressions","WS","specimen dictation"],
+["à son plus haut niveau depuis","at its highest since","Expressions","W24","2024 dictation topic"],
+["ne … en rien","not at all / in no way","Structures","WS","ne ressemble en rien à = looks nothing like"],
+["nulle part","nowhere","Structures","E24",""],
+["aucun élève ne","not a single pupil / no pupil","Structures","E22",""],
+["il leur arrive de","they sometimes / they happen to","Structures","E22","il leur arrive de travailler tard le soir"],
+["plus … plus","the more … the more","Structures","E22","plus je lis, plus j'apprends"],
+["sans jamais","without ever","Structures","E24",""],
+["en lisant","while reading / by reading","Structures","E21","en + present participle"],
+["il aurait dû","he should have","Structures","E22","il aurait dû me le dire"],
+["faire venir","to send for / call in","Structures","E21","faire venir le médecin"],
+["si … que","so … that","Structures","W24","si grand qu'il…"],
+["ne … guère","hardly / scarcely","Structures","",""],
+["ne … que","only","Structures","","je n'ai que dix euros"],
+["pourquoi ne pas","why not","Structures","E21",""],
+["actuellement","currently","False friends","","not 'actually' (= en fait)"],
+["éventuellement","possibly","False friends","","not 'eventually' (= finalement)"],
+["assister à","to attend","False friends","E23","not 'to assist'"],
+["la déception","disappointment","False friends","E20","not 'deception'"],
+["la chance","luck","False friends","E23",""],
+["sensible","sensitive","False friends","","sensible = raisonnable"],
+["rester","to stay","False friends","","not 'to rest'"],
+["la librairie","bookshop","False friends","","library = la bibliothèque"],
+["prétendre","to claim","False friends","","not 'to pretend'"],
+["un avertissement","a warning","False friends","","not 'an advertisement'"],
+["la matière","school subject","False friends","E22",""]
+].map((r,i)=>({id:r[0],fr:r[0],en:r[1],cat:r[2],src:r[3],ex:r[4]}));
+
+const CATS=["All topics",...new Set(D.map(d=>d.cat)),"★ From real papers only"];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const norm=s=>s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/\(.*?\)|[.,!?;:'’"…+]/g," ").replace(/\b(to|the|a|an|le|la|les|l|un|une)\b/g," ").replace(/\s+/g," ").trim();
+let store={box:{},known:{}};
+try{store=Object.assign(store,JSON.parse(localStorage.getItem("fwc-drill-v1")||"{}"))}catch(e){}
+const save=()=>{try{localStorage.setItem("fwc-drill-v1",JSON.stringify(store))}catch(e){}};
+$("#cat").innerHTML=CATS.map(c=>`<option>${esc(c)}</option>`).join("");
+let mode="quiz";
+const pool=()=>{const c=$("#cat").value;return c==="All topics"?D:c.startsWith("★")?D.filter(d=>d.src):D.filter(d=>d.cat===c)};
+const side=d=>{const v=$("#dir").value;const fe=v==="fe"||(v==="mx"&&Math.random()<.5);return fe?{q:d.fr,a:d.en,ql:"What does this mean in English?",lang:"fr"}:{q:d.en,a:d.fr,ql:"How do you say this in formal French?",lang:"en"}};
+const tag=d=>d.src?`<span class="tag"><b>★</b> ${esc(SRC[d.src])} · ${esc(d.cat)}</span>`:`<span class="tag">${esc(d.cat)}</span>`;
+const stage=$("#stage");
+
+/* ---------- QUIZ ---------- */
+let Q={};
+function startQuiz(list){
+  const n=+$("#len").value;const items=shuf(list||pool()).slice(0,n);
+  Q={items,i:0,score:0,missed:[],done:false};quizCard();
+}
+function quizCard(){
+  if(Q.i>=Q.items.length)return quizEnd();
+  const d=Q.items[Q.i],s=side(d);Q.cur={d,s,answered:false};
+  const same=D.filter(x=>x!==d&&x.cat===d.cat),other=D.filter(x=>x!==d&&x.cat!==d.cat);
+  const key=s.lang==="fr"?"en":"fr";
+  const seen=new Set([d[key]]);const dis=[];
+  for(const x of [...shuf(same),...shuf(other)]){if(dis.length>=3)break;if(!seen.has(x[key])){seen.add(x[key]);dis.push(x[key])}}
+  const opts=shuf([d[key],...dis]);
+  stage.innerHTML=`<div class="meta"><span>Question ${Q.i+1} of ${Q.items.length} · score ${Q.score}</span>${tag(d)}</div>
+  <div class="prog"><i style="width:${Q.i/Q.items.length*100}%"></i></div>
+  <p class="q" lang="${s.lang}">${esc(s.q)}</p><p class="ql">${s.ql}</p>
+  <div class="opts">${opts.map((o,k)=>`<button class="opt" id="o${k}" data-v="${esc(o)}">${esc(o)}</button>`).join("")}</div>
+  <div class="fb" id="fb"></div><div class="row" id="nx"></div>`;
+  stage.querySelectorAll(".opt").forEach(b=>b.onclick=()=>pick(b,d[key]));
+}
+function pick(b,right){
+  if(Q.cur.answered)return;Q.cur.answered=true;const d=Q.cur.d;
+  const ok=b.dataset.v===right;
+  stage.querySelectorAll(".opt").forEach(x=>{if(x.dataset.v===right)x.classList.add("right")});
+  if(ok){Q.score++;$("#fb").className="fb good";$("#fb").innerHTML="Très bien."}
+  else{b.classList.add("wrong");Q.missed.push(d);$("#fb").className="fb bad";$("#fb").innerHTML=`Not quite: <span lang="fr">${esc(d.fr)}</span> = ${esc(d.en)}`}
+  if(d.ex)$("#fb").insertAdjacentHTML("beforeend",`<div class="ex">${esc(d.ex)}</div>`);
+  $("#nx").innerHTML=`<button class="btn pri" id="next">${Q.i+1<Q.items.length?"Next":"See result"} →</button>`;
+  $("#next").onclick=()=>{Q.i++;quizCard()};$("#next").focus();
+}
+function quizEnd(){
+  const n=Q.items.length,p=Math.round(Q.score/n*100);
+  stage.innerHTML=`<div class="meta"><span>Quiz finished</span><span class="tag">${esc($("#cat").value)}</span></div>
+  <div class="prog"><i style="width:100%"></i></div>
+  <div class="big">${Q.score}/${n}</div><p class="ql">${p}% · ${p>=90?"Scholarship standard. Try English → French next.":p>=70?"Solid. Drill the misses below in Practice.":"Worth another round: use Practice on the misses."}</p>
+  ${Q.missed.length?`<strong>To learn</strong><ul class="miss">${Q.missed.map(d=>`<li><span lang="fr">${esc(d.fr)}</span> = ${esc(d.en)}</li>`).join("")}</ul>`:"<p>No misses. Parfait.</p>"}
+  <div class="row"><button class="btn pri" id="again">New quiz</button>${Q.missed.length?`<button class="btn" id="redo">Quiz me on the misses</button><button class="btn" id="pmiss">Practise the misses</button>`:""}</div>`;
+  $("#again").onclick=()=>startQuiz();
+  if(Q.missed.length){const m=Q.missed.slice();$("#redo").onclick=()=>startQuiz(m);$("#pmiss").onclick=()=>{setMode("prac",m)}}
+}
+
+/* ---------- PRACTICE (adaptive, typed) ---------- */
+let P={};
+function startPrac(list){
+  const items=shuf(list||pool());
+  P={queue:items.slice(),total:items.length,mastered:0,streak:{},tries:0,right:0};pracCard();
+}
+function pracCard(){
+  if(!P.queue.length)return pracEnd();
+  const d=P.queue[0],s=side(d);P.cur={d,s,shown:false,hints:0};
+  stage.innerHTML=`<div class="meta"><span>Mastered ${P.mastered} of ${P.total} · ${P.queue.length} left in the queue</span>${tag(d)}</div>
+  <div class="prog"><i style="width:${P.mastered/P.total*100}%"></i></div>
+  <p class="q" lang="${s.lang}">${esc(s.q)}</p><p class="ql">${s.ql} Get it right twice to master it.</p>
+  <form id="pf"><input type="text" id="pa" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type your answer" lang="${s.lang==="fr"?"en":"fr"}"></form>
+  <div class="hint" id="hint"></div><div class="fb" id="fb"></div>
+  <div class="row" id="pr"><button class="btn pri" id="chk">Check</button><button class="btn" id="hb">Hint</button><button class="btn" id="sb">Show answer</button></div>`;
+  const inp=$("#pa");inp.focus();
+  $("#pf").onsubmit=e=>{e.preventDefault();if(P.cur.shown){$("#nxt")?.click();return}check()};
+  $("#chk").onclick=check;
+  $("#hb").onclick=()=>{const a=s.a.split(" / ")[0];P.cur.hints=Math.min(P.cur.hints+2,a.length);$("#hint").textContent="Starts with: "+a.slice(0,P.cur.hints)+"…"};
+  $("#sb").onclick=()=>verdict(false,true);
+}
+function check(){
+  const v=norm($("#pa").value);if(!v)return;
+  const alts=P.cur.s.a.split(/ \/ |\//).map(norm).filter(Boolean);
+  const ok=alts.some(a=>a===v||(a.length>4&&(a.includes(v)&&v.length>=a.length*.7||v.includes(a))));
+  verdict(ok,false);
+}
+function verdict(ok,gave){
+  if(P.cur.shown)return;P.cur.shown=true;P.tries++;const d=P.cur.d;
+  const fb=$("#fb");
+  fb.className="fb "+(ok?"good":"bad");
+  fb.innerHTML=(ok?"Correct. ":gave?"Answer: ":"Not quite. Answer: ")+`<span lang="${P.cur.s.lang==="fr"?"en":"fr"}">${esc(P.cur.s.a)}</span>`+(d.ex?`<div class="ex">${esc(d.ex)}</div>`:"");
+  $("#pr").innerHTML=`<button class="btn pri" id="nxt">Next →</button>${!ok&&!gave?`<button class="btn okb" id="ovr">I was right</button>`:""}`;
+  const go=r=>{
+    P.queue.shift();
+    if(r){P.right++;P.streak[d.id]=(P.streak[d.id]||0)+1;store.box[d.id]=Math.min((store.box[d.id]||0)+1,5);
+      if(P.streak[d.id]>=2){P.mastered++}else P.queue.splice(Math.min(P.queue.length,4+(Math.random()*3|0)),0,d)}
+    else{P.streak[d.id]=0;store.box[d.id]=0;P.queue.splice(Math.min(P.queue.length,2),0,d)}
+    save();pracCard();
+  };
+  $("#nxt").onclick=()=>go(ok);$("#nxt").focus();
+  if($("#ovr"))$("#ovr").onclick=()=>go(true);
+}
+function pracEnd(){
+  const acc=P.tries?Math.round(P.right/P.tries*100):0;
+  stage.innerHTML=`<div class="meta"><span>Practice complete</span><span class="tag">${esc($("#cat").value)}</span></div><div class="prog"><i style="width:100%"></i></div>
+  <div class="big">${P.total} mastered</div><p class="ql">${P.tries} attempts · ${acc}% first-time accuracy</p>
+  <div class="row"><button class="btn pri" id="pa2">Practise again</button><button class="btn" id="tq">Test yourself in a quiz</button></div>`;
+  $("#pa2").onclick=()=>startPrac();$("#tq").onclick=()=>setMode("quiz");
+}
+
+/* ---------- FLASHCARDS ---------- */
+let F={};
+function startFlash(){
+  F={items:pool().slice(),i:0,flip:false,only:false};flashCard();
+}
+function fList(){return F.only?F.items.filter(d=>!store.known[d.id]):F.items}
+function flashCard(){
+  const L=fList();
+  if(!L.length){stage.innerHTML=`<div class="big">All known</div><p class="ql">You've marked every card in this topic as known.</p><div class="row"><button class="btn pri" id="rs">Show all cards again</button></div>`;$("#rs").onclick=()=>{F.only=false;F.i=0;flashCard()};return}
+  F.i=(F.i+L.length)%L.length;const d=L[F.i];
+  const v=$("#dir").value;F.fe=F.fe??true;const fe=v==="fe"?true:v==="ef"?false:(F.fe);
+  const front=fe?d.fr:d.en,back=fe?d.en:d.fr;
+  const known=Object.keys(store.known).filter(k=>store.known[k]&&F.items.some(x=>x.id===k)).length;
+  stage.innerHTML=`<div class="meta"><span>Card ${F.i+1} of ${L.length}${F.only?" (still learning)":""}</span>${tag(d)}</div>
+  <div class="prog"><i style="width:${known/F.items.length*100}%"></i></div>
+  <div class="flip" id="fc" tabindex="0" role="button" aria-label="Flip card">
+    <p class="q" lang="${fe?"fr":"en"}">${esc(front)}</p>
+    ${F.flip?`<div class="ans" lang="${fe?"en":"fr"}">${esc(back)}</div>${d.ex?`<div class="ex">${esc(d.ex)}</div>`:""}`:`<p class="hint">Tap the card or press Space to flip</p>`}
+  </div>
+  <div class="row"><button class="btn" id="pv">← Previous</button><button class="btn pri" id="fl">${F.flip?"Hide":"Flip"}</button><button class="btn" id="nv">Next →</button></div>
+  <div class="row"><button class="btn okb" id="kn">${store.known[d.id]?"✓ Known":"I know this"}</button><button class="btn redb" id="lr">Still learning</button><button class="btn" id="sh">Shuffle</button><button class="btn" id="ol">${F.only?"Show all cards":"Only cards I'm learning"}</button></div>
+  <div class="stats"><span><b>${known}</b> known</span><span><b>${F.items.length-known}</b> still learning</span></div>`;
+  const nav=k=>{F.i+=k;F.flip=false;if(v==="mx")F.fe=Math.random()<.5;flashCard()};
+  $("#fc").onclick=$("#fl").onclick=()=>{F.flip=!F.flip;flashCard()};
+  $("#pv").onclick=()=>nav(-1);$("#nv").onclick=()=>nav(1);
+  $("#kn").onclick=()=>{store.known[d.id]=true;save();nav(F.only?0:1)};
+  $("#lr").onclick=()=>{delete store.known[d.id];save();nav(1)};
+  $("#sh").onclick=()=>{F.items=shuf(F.items);F.i=0;F.flip=false;flashCard()};
+  $("#ol").onclick=()=>{F.only=!F.only;F.i=0;F.flip=false;flashCard()};
+}
+document.addEventListener("keydown",e=>{
+  if(mode!=="flash"||/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;
+  if(e.key===" "){e.preventDefault();$("#fl")?.click()}
+  else if(e.key==="ArrowRight")$("#nv")?.click();
+  else if(e.key==="ArrowLeft")$("#pv")?.click();
+});
+
+/* ---------- modes ---------- */
+function setMode(m,list){
+  mode=m;document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.m===m));
+  $("#lenwrap").style.display=m==="quiz"?"":"none";
+  if(m==="quiz")startQuiz(list);else if(m==="prac")startPrac(list);else startFlash();
+}
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+["#cat","#dir","#len"].forEach(s=>$(s).onchange=()=>setMode(mode));
+setMode("quiz");
+}
+</script>
+</body>
+</html>
